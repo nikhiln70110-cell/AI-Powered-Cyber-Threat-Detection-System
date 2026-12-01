@@ -1,0 +1,745 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Powered Cyber Threat Detection System</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #0f172a;
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        nav {
+            background: #1e293b;
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 22px;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        nav a:hover {
+            color: #38bdf8;
+        }
+
+        .container {
+            max-width: 1250px;
+            margin: 25px auto;
+            padding: 0 18px;
+        }
+
+        h2 {
+            margin: 25px 0 15px;
+            color: #0f172a;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 18px;
+        }
+
+        .card, .section {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+        }
+
+        .card h3 {
+            color: #64748b;
+            font-size: 15px;
+            margin-bottom: 12px;
+        }
+
+        .value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #2563eb;
+        }
+
+        .section {
+            margin-top: 20px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0 15px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            padding: 12px 22px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .normal {
+            color: #16a34a;
+        }
+
+        .unusual {
+            color: #dc2626;
+        }
+
+        /* THREAT SEVERITY COLORS */
+
+        .severity-low {
+            color: #16a34a;
+        }
+
+        .severity-medium {
+            color: #ca8a04;
+        }
+
+        .severity-high {
+            color: #ea580c;
+        }
+
+        .severity-critical {
+            color: #dc2626;
+        }
+
+        .severity-unavailable {
+            color: #64748b;
+        }
+
+        .severity-description {
+            margin-top: 10px;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        .feature-item, .alert-item {
+            background: #f8fafc;
+            border-left: 4px solid #f59e0b;
+            padding: 13px;
+            margin: 10px 0;
+            border-radius: 6px;
+            overflow-wrap: anywhere;
+        }
+
+        .alert-item {
+            border-left-color: #dc2626;
+        }
+
+        .empty-message {
+            color: #64748b;
+            padding: 12px 0;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 320px;
+            width: 100%;
+        }
+
+        .result {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 6px;
+            background: #eff6ff;
+        }
+
+        .error-message {
+            color: #dc2626;
+            margin: 10px 0;
+        }
+
+        footer {
+            text-align: center;
+            padding: 22px;
+            margin-top: 35px;
+            background: #0f172a;
+            color: white;
+        }
+
+        @media(max-width: 600px) {
+            nav {
+                gap: 12px;
+            }
+
+            .container {
+                padding: 0 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>AI-Powered Cyber Threat Detection System</h1>
+    <p>Intelligent Network Monitoring and Anomaly Detection</p>
+</header>
+
+<nav>
+    <a href="/">Dashboard</a>
+    <a href="/history">Detection History</a>
+    <a href="/anomaly-history">Anomaly History</a>
+    <a href="/export">Download CSV Report</a>
+</nav>
+
+<div class="container">
+
+    <h2>System Overview</h2>
+
+    <div class="cards">
+
+        <div class="card">
+            <h3>Total Detections</h3>
+            <div class="value">{{ total|default(0, true) }}</div>
+        </div>
+
+        <div class="card">
+            <h3>Normal Traffic</h3>
+            <div class="value normal">{{ normal|default(0, true) }}</div>
+        </div>
+
+        <div class="card">
+            <h3>Detected Attacks</h3>
+            <div class="value unusual">{{ attacks|default(0, true) }}</div>
+        </div>
+
+        <div class="card">
+            <h3>Monitoring Status</h3>
+            <div class="value normal">ACTIVE</div>
+        </div>
+
+    </div>
+
+    <div class="section">
+
+        <h2>Manual Threat Detection</h2>
+
+        <form method="POST" action="/">
+
+            <label>Packet Size</label>
+            <input type="number" name="packet_size"
+                   min="0" step="any"
+                   placeholder="Example: 100" required>
+
+            <label>Bytes Per Second</label>
+            <input type="number" name="bytes_per_second"
+                   min="0" step="any"
+                   placeholder="Example: 200" required>
+
+            <label>Connection Count</label>
+            <input type="number" name="connection_count"
+                   min="0" step="any"
+                   placeholder="Example: 30" required>
+
+            <label>Suspicious Score (0 to 1)</label>
+            <input type="number" name="suspicious_score"
+                   min="0" max="1" step="any"
+                   placeholder="Example: 0.2" required>
+
+            <button type="submit">Analyze Traffic</button>
+
+        </form>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <p class="error-message">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+
+        {% if result %}
+        <div class="result">
+            <h3>Detection Result: {{ result.status }}</h3>
+            <p>{{ result.message }}</p>
+            <p>Anomaly Score: {{ result.score }}</p>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <h2>Live Network Monitoring</h2>
+
+    <div class="cards">
+
+        <div class="card">
+            <h3>Upload Speed</h3>
+            <div class="value"><span id="upload">0</span> KB/s</div>
+        </div>
+
+        <div class="card">
+            <h3>Download Speed</h3>
+            <div class="value"><span id="download">0</span> KB/s</div>
+        </div>
+
+        <div class="card">
+            <h3>Packets Sent / Sec</h3>
+            <div class="value" id="sent">0</div>
+        </div>
+
+        <div class="card">
+            <h3>Packets Received / Sec</h3>
+            <div class="value" id="received">0</div>
+        </div>
+
+    </div>
+
+    <div class="section">
+
+        <h2>Live Network Anomaly Detection</h2>
+
+        <div class="cards">
+
+            <div class="card">
+                <h3>Anomaly Status</h3>
+                <div class="value" id="anomaly-status">Loading...</div>
+            </div>
+
+            <div class="card">
+                <h3>Anomaly Score</h3>
+                <div class="value" id="anomaly-score">0.00</div>
+            </div>
+
+            <!-- NEW THREAT SEVERITY CARD -->
+
+            <div class="card">
+                <h3>Threat Severity</h3>
+
+                <div class="value severity-unavailable"
+                     id="threat-severity">
+                    Loading...
+                </div>
+
+                <p class="severity-description">
+                    Severity Score:
+                    <strong id="severity-score">0.00</strong>
+                </p>
+            </div>
+
+        </div>
+
+        <h3 style="margin-top:22px;">Triggered Network Features</h3>
+
+        <div id="triggered-features">
+            <p class="empty-message">Waiting for network data...</p>
+        </div>
+
+        <h3 style="margin-top:22px;">Recent Anomaly Alerts</h3>
+
+        <div id="recent-alerts">
+            <p class="empty-message">Loading recent alerts...</p>
+        </div>
+
+    </div>
+
+    <div class="section">
+
+        <h2>Live Network Traffic Analysis</h2>
+
+        <div class="chart-container">
+            <canvas id="liveTrafficChart"></canvas>
+        </div>
+
+    </div>
+
+    <div class="section">
+
+        <h2>Threat Detection Analysis</h2>
+
+        <div class="chart-container">
+            <canvas id="threatChart"></canvas>
+        </div>
+
+    </div>
+
+    <div class="section">
+
+        <h2>Dataset Network Traffic Analysis</h2>
+
+        <img
+            src="{{ url_for('static', filename='dataset_analysis.png') }}"
+            alt="Dataset Network Traffic Analysis"
+            style="width:100%; border-radius:8px;"
+        >
+
+    </div>
+
+</div>
+
+<footer>
+    <p>AI-Powered Cyber Threat Detection System</p>
+    <p>Network Monitoring | Anomaly Detection | Traffic Analysis</p>
+</footer>
+
+<script>
+
+    // ==========================================
+    // THREAT DETECTION GRAPH
+    // ==========================================
+
+    const normalCount = Number(
+        {{ normal|default(0, true)|tojson }}
+    );
+
+    const attackCount = Number(
+        {{ attacks|default(0, true)|tojson }}
+    );
+
+    const threatChart = new Chart(
+        document.getElementById("threatChart"),
+        {
+            type: "doughnut",
+
+            data: {
+                labels: ["Normal Traffic", "Detected Attacks"],
+
+                datasets: [{
+                    data: [normalCount, attackCount],
+                    backgroundColor: ["#16a34a", "#dc2626"],
+                    borderWidth: 2
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                plugins: {
+                    legend: {
+                        position: "bottom"
+                    }
+                }
+            }
+        }
+    );
+
+
+    // ==========================================
+    // LIVE NETWORK TRAFFIC GRAPH
+    // ==========================================
+
+    const liveTrafficChart = new Chart(
+        document.getElementById("liveTrafficChart"),
+        {
+            type: "line",
+
+            data: {
+                labels: [],
+
+                datasets: [
+                    {
+                        label: "Upload Speed (KB/s)",
+                        data: [],
+                        borderColor: "#2563eb",
+                        backgroundColor: "rgba(37,99,235,0.1)",
+                        fill: true,
+                        tension: 0.3
+                    },
+
+                    {
+                        label: "Download Speed (KB/s)",
+                        data: [],
+                        borderColor: "#16a34a",
+                        backgroundColor: "rgba(22,163,74,0.1)",
+                        fill: true,
+                        tension: 0.3
+                    }
+                ]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false
+            }
+        }
+    );
+
+
+    // ==========================================
+    // THREAT SEVERITY CLASSIFICATION DISPLAY
+    // ==========================================
+
+    function updateSeverity(data) {
+
+        const severityElement =
+            document.getElementById("threat-severity");
+
+        const scoreElement =
+            document.getElementById("severity-score");
+
+        const severity =
+            String(data.severity || "").toUpperCase();
+
+        const severityScore =
+            Number(data.severity_score || 0);
+
+        severityElement.className = "value";
+
+        severityElement.textContent =
+            severity || "UNAVAILABLE";
+
+        scoreElement.textContent =
+            severityScore.toFixed(2);
+
+        switch (severity) {
+
+            case "LOW":
+                severityElement.classList.add("severity-low");
+                break;
+
+            case "MEDIUM":
+                severityElement.classList.add("severity-medium");
+                break;
+
+            case "HIGH":
+                severityElement.classList.add("severity-high");
+                break;
+
+            case "CRITICAL":
+                severityElement.classList.add("severity-critical");
+                break;
+
+            default:
+                severityElement.classList.add("severity-unavailable");
+                severityElement.textContent = "UNAVAILABLE";
+                break;
+        }
+    }
+
+
+    // ==========================================
+    // ANOMALY PANEL
+    // ==========================================
+
+    function updateAnomalyPanel(data) {
+
+        const statusElement =
+            document.getElementById("anomaly-status");
+
+        const scoreElement =
+            document.getElementById("anomaly-score");
+
+        const featuresElement =
+            document.getElementById("triggered-features");
+
+        const alertsElement =
+            document.getElementById("recent-alerts");
+
+        statusElement.textContent =
+            data.anomaly_status || "UNAVAILABLE";
+
+        statusElement.className = "value";
+
+        if (data.anomaly_status === "UNUSUAL") {
+            statusElement.classList.add("unusual");
+        } else if (data.anomaly_status === "NORMAL") {
+            statusElement.classList.add("normal");
+        }
+
+        scoreElement.textContent =
+            Number(data.anomaly_score || 0).toFixed(2);
+
+        // Update severity card
+
+        updateSeverity(data);
+
+
+        // Triggered features
+
+        featuresElement.replaceChildren();
+
+        if (Array.isArray(data.triggered_features) &&
+            data.triggered_features.length > 0) {
+
+            data.triggered_features.forEach(feature => {
+
+                const item = document.createElement("div");
+                item.className = "feature-item";
+
+                const heading = document.createElement("strong");
+                heading.textContent = feature.feature || "Unknown feature";
+
+                const details = document.createElement("p");
+
+                details.textContent =
+                    "Current value: " + feature.value +
+                    " | Z-score: " + feature.z_score;
+
+                item.appendChild(heading);
+                item.appendChild(details);
+
+                featuresElement.appendChild(item);
+            });
+
+        } else {
+
+            const message = document.createElement("p");
+            message.className = "empty-message";
+            message.textContent =
+                "No unusual network features detected.";
+
+            featuresElement.appendChild(message);
+        }
+
+
+        // Recent alerts
+
+        alertsElement.replaceChildren();
+
+        if (Array.isArray(data.recent_alerts) &&
+            data.recent_alerts.length > 0) {
+
+            data.recent_alerts.forEach(alert => {
+
+                const item = document.createElement("div");
+                item.className = "alert-item";
+
+                const heading = document.createElement("strong");
+
+                heading.textContent =
+                    (alert.status || "ALERT") +
+                    " - " + (alert.timestamp || "Unknown time");
+
+                const details = document.createElement("p");
+
+                details.textContent =
+                    "Anomaly Score: " + alert.score;
+
+                const featureDetails = document.createElement("p");
+
+                featureDetails.textContent =
+                    Array.isArray(alert.features)
+                    ? alert.features.join(", ")
+                    : "No feature details available";
+
+                item.appendChild(heading);
+                item.appendChild(details);
+                item.appendChild(featureDetails);
+
+                alertsElement.appendChild(item);
+            });
+
+        } else {
+
+            const message = document.createElement("p");
+            message.className = "empty-message";
+            message.textContent =
+                "No recent anomaly alerts available.";
+
+            alertsElement.appendChild(message);
+        }
+    }
+
+
+    // ==========================================
+    // LIVE NETWORK MONITORING
+    // ==========================================
+
+    async function updateNetworkStats() {
+
+        try {
+
+            const response = await fetch(
+                "/api/network-stats",
+                { cache: "no-store" }
+            );
+
+            if (!response.ok) {
+                throw new Error("Network API request failed");
+            }
+
+            const data = await response.json();
+
+            document.getElementById("upload").textContent =
+                Number(data.upload_speed || 0).toFixed(2);
+
+            document.getElementById("download").textContent =
+                Number(data.download_speed || 0).toFixed(2);
+
+            document.getElementById("sent").textContent =
+                Number(data.packets_sent || 0).toFixed(2);
+
+            document.getElementById("received").textContent =
+                Number(data.packets_received || 0).toFixed(2);
+
+            updateAnomalyPanel(data);
+
+            const currentTime =
+                new Date().toLocaleTimeString();
+
+            liveTrafficChart.data.labels.push(currentTime);
+
+            liveTrafficChart.data.datasets[0].data.push(
+                Number(data.upload_speed || 0)
+            );
+
+            liveTrafficChart.data.datasets[1].data.push(
+                Number(data.download_speed || 0)
+            );
+
+            if (liveTrafficChart.data.labels.length > 20) {
+
+                liveTrafficChart.data.labels.shift();
+
+                liveTrafficChart.data.datasets.forEach(dataset => {
+                    dataset.data.shift();
+                });
+            }
+
+            liveTrafficChart.update("none");
+
+        } catch (error) {
+
+            console.error("Network monitoring error:", error);
+
+            document.getElementById("anomaly-status").textContent =
+                "CONNECTION ERROR";
+
+            document.getElementById("threat-severity").textContent =
+                "UNAVAILABLE";
+        }
+    }
+
+
+    // Start monitoring
+
+    updateNetworkStats();
+
+    setInterval(updateNetworkStats, 2000);
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+    "features": [
+        "upload_kbps",
+        "download_kbps",
+        "packets_sent_per_sec",
+        "packets_received_per_sec"
+    ],
+    "mean": {
+        "upload_kbps": 1.2328260869565217,
+        "download_kbps": 1.0095289855072465,
+        "packets_sent_per_sec": 2.6457246376811594,
+        "packets_received_per_sec": 2.5025000000000004
+    },
+    "std": {
+        "upload_kbps": 3.978275275293039,
+        "download_kbps": 4.230090408992188,
+        "packets_sent_per_sec": 6.420261211075864,
+        "packets_received_per_sec": 4.4089834635455585
+    },
+    "records_used": 276
+}

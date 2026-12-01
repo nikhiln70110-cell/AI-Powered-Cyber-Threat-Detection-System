@@ -1,0 +1,176 @@
+
+import os
+import joblib
+import numpy as np
+import pandas as pd
+
+from sklearn.datasets import fetch_kddcup99
+from sklearn.model_selection import train_test_split
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder
+from sklearn.pipeline import Pipeline
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import (
+    accuracy_score,
+    classification_report,
+    confusion_matrix
+)
+
+# 1. Create required folders
+os.makedirs("dataset", exist_ok=True)
+os.makedirs("models", exist_ok=True)
+
+print("=" * 55)
+print(" AI-POWERED CYBER THREAT DETECTION SYSTEM")
+print("=" * 55)
+
+# 2. Download dataset
+print("\n[1/6] Downloading KDD Cup 99 dataset...")
+
+data = fetch_kddcup99(
+    percent10=True,
+    shuffle=True,
+    random_state=42,
+    data_home="dataset"
+)
+
+X = pd.DataFrame(data.data, columns=data.feature_names)
+y = pd.Series(data.target)
+
+print("Dataset downloaded successfully!")
+print("Original dataset shape:", X.shape)
+
+# 3. Convert byte values into strings
+print("\n[2/6] Processing dataset...")
+
+for column in X.select_dtypes(include=["object"]).columns:
+    X[column] = X[column].apply(
+        lambda value: value.decode("utf-8")
+        if isinstance(value, bytes)
+        else value
+    )
+
+y = y.apply(
+    lambda value: value.decode("utf-8")
+    if isinstance(value, bytes)
+    else value
+)
+
+# Binary classification:
+# normal. = NORMAL
+# Other labels = ATTACK
+y = y.apply(
+    lambda value: "NORMAL" if value == "normal." else "ATTACK"
+)
+
+# 4. Select a balanced representative sample
+print("\n[3/6] Preparing training samples...")
+
+X_sample, _, y_sample, _ = train_test_split(
+    X,
+    y,
+    train_size=20000,
+    stratify=y,
+    random_state=42
+)
+
+print("Selected samples:", len(X_sample))
+print("\nClass distribution:")
+print(y_sample.value_counts())
+
+# 5. Split training and testing data
+X_train, X_test, y_train, y_test = train_test_split(
+    X_sample,
+    y_sample,
+    test_size=0.20,
+    stratify=y_sample,
+    random_state=42
+)
+
+# Identify categorical and numerical columns
+categorical_columns = X_train.select_dtypes(
+    include=["object"]
+).columns.tolist()
+
+numerical_columns = X_train.select_dtypes(
+    include=["number"]
+).columns.tolist()
+
+# 6. Preprocessing
+preprocessor = ColumnTransformer(
+    transformers=[
+        (
+            "categorical",
+            OneHotEncoder(handle_unknown="ignore"),
+            categorical_columns
+        ),
+        (
+            "numerical",
+            "passthrough",
+            numerical_columns
+        )
+    ]
+)
+
+# 7. Create machine learning pipeline
+print("\n[4/6] Training Random Forest model...")
+
+model = Pipeline(
+    steps=[
+        ("preprocessor", preprocessor),
+        (
+            "classifier",
+            RandomForestClassifier(
+                n_estimators=100,
+                random_state=42,
+                n_jobs=-1,
+                class_weight="balanced"
+            )
+        )
+    ]
+)
+
+model.fit(X_train, y_train)
+
+print("Model training completed!")
+
+# 8. Evaluate model
+print("\n[5/6] Evaluating model...")
+
+predictions = model.predict(X_test)
+
+accuracy = accuracy_score(y_test, predictions)
+
+print("\nModel Accuracy:", round(accuracy * 100, 2), "%")
+
+print("\nClassification Report:")
+print(
+    classification_report(
+        y_test,
+        predictions,
+        zero_division=0
+    )
+)
+
+print("\nConfusion Matrix:")
+print(confusion_matrix(y_test, predictions))
+
+# 9. Save trained model
+print("\n[6/6] Saving trained model...")
+
+model_path = "models/cyber_threat_model.pkl"
+
+joblib.dump(model, model_path)
+
+# Save feature names for future reference
+joblib.dump(
+    list(X.columns),
+    "models/feature_names.pkl"
+)
+
+print("\nModel saved successfully!")
+print("Location:", model_path)
+
+print("\n" + "=" * 55)
+print(" CYBER THREAT DETECTION MODEL READY!")
+print("=" * 55)
